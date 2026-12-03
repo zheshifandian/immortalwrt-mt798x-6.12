@@ -48,7 +48,7 @@ Signed-off-by: Paolo Abeni <pabeni@redhat.com>
 
 --- a/drivers/net/phy/realtek/realtek_main.c
 +++ b/drivers/net/phy/realtek/realtek_main.c
-@@ -691,10 +691,6 @@ static int rtl8211f_config_aldps(struct
+@@ -647,10 +647,6 @@ static int rtl8211f_config_aldps(struct
  
  static int rtl8211f_config_phy_eee(struct phy_device *phydev)
  {

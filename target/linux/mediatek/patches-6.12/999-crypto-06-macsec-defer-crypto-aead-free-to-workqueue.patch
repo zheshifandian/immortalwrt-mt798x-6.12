@@ -87,7 +87,7 @@ v1: Fix macsec interface delete panic caused by sleeping in RCU callback
  }
  
  static struct macsec_cb *macsec_skb_cb(struct sk_buff *skb)
-@@ -4523,9 +4534,14 @@ static int __init macsec_init(void)
+@@ -4533,9 +4544,14 @@ static int __init macsec_init(void)
  	int err;
  
  	pr_info("MACsec IEEE 802.1AE\n");
@@ -103,7 +103,7 @@ v1: Fix macsec interface delete panic caused by sleeping in RCU callback
  
  	err = rtnl_link_register(&macsec_link_ops);
  	if (err)
-@@ -4541,6 +4557,8 @@ rtnl:
+@@ -4551,6 +4567,8 @@ rtnl:
  	rtnl_link_unregister(&macsec_link_ops);
  notifier:
  	unregister_netdevice_notifier(&macsec_notifier);
@@ -112,7 +112,7 @@ v1: Fix macsec interface delete panic caused by sleeping in RCU callback
  	return err;
  }
  
-@@ -4549,7 +4567,12 @@ static void __exit macsec_exit(void)
+@@ -4559,7 +4577,12 @@ static void __exit macsec_exit(void)
  	genl_unregister_family(&macsec_fam);
  	rtnl_link_unregister(&macsec_link_ops);
  	unregister_netdevice_notifier(&macsec_notifier);
