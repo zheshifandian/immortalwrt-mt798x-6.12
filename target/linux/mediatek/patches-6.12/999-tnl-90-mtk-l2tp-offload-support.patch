@@ -56,9 +56,9 @@
   *
 --- a/net/l2tp/l2tp_core.c
 +++ b/net/l2tp/l2tp_core.c
-@@ -1231,6 +1231,10 @@ static int l2tp_xmit_core(struct l2tp_se
- 	struct inet_sock *inet;
- 	struct udphdr *uh;
+@@ -1244,6 +1244,10 @@ static int l2tp_xmit_core(struct l2tp_se
+ 	if (tunnel->version == L2TP_HDR_VER_2 && !send_seq)
+ 		hdr_len -= 4;
  
 +#if IS_ENABLED(CONFIG_NF_FLOW_TABLE)
 +	skb_reset_inner_headers(skb);

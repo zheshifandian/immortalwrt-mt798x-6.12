@@ -31,8 +31,8 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add autoneg off
 +	unsigned int bm, adv;
  
  	/* Read the BMSR and LPA */
--	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
--	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
+ 	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
+ 	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
 -		state->link = false;
 -		return;
 -	}
@@ -45,8 +45,6 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add autoneg off
 -		state->speed = SPEED_2500;
 -		state->duplex = DUPLEX_FULL;
 -
-+	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
-+	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
 +		state.link = false;
  		return;
  	}
@@ -58,7 +56,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add autoneg off
  
  	/* Continuously repeat re-configuration sequence until link comes up */
  	if (!state->link) {
-@@ -268,8 +262,8 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -272,8 +262,8 @@ static int mtk_pcs_lynxi_config(struct p
  	/* Update the sgmsys mode register */
  	regmap_update_bits(mpcs->regmap, SGMSYS_SGMII_MODE,
  			   SGMII_TRXBUF_THR_MASK |
