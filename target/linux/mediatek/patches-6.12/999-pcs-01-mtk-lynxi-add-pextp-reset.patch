@@ -53,8 +53,8 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  static struct mtk_pcs_lynxi *pcs_to_mtk_pcs_lynxi(struct phylink_pcs *pcs)
  {
  	return container_of(pcs, struct mtk_pcs_lynxi, pcs);
-@@ -151,6 +160,13 @@ static void mtk_pcs_lynxi_get_state(stru
- 	regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv);
+@@ -155,6 +164,13 @@ static void mtk_pcs_lynxi_get_state(stru
+ 
  	phylink_mii_c22_pcs_decode_state(state, neg_mode,
  					 bmsr, FIELD_GET(SGMII_LPA, adv));
 +
@@ -67,7 +67,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  }
  
  static void mtk_sgmii_reset(struct mtk_pcs_lynxi *mpcs)
-@@ -204,7 +220,7 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -208,7 +224,7 @@ static int mtk_pcs_lynxi_config(struct p
  		trxbuf_thr = 0x2111;
  	}
  
@@ -76,7 +76,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  		link_timer = phylink_get_link_timer_ns(interface);
  		if (link_timer < 0)
  			return link_timer;
-@@ -214,6 +230,9 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -218,6 +234,9 @@ static int mtk_pcs_lynxi_config(struct p
  				SGMII_PHYA_PWD);
  
  		/* Reset SGMII PCS state */
@@ -86,7 +86,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  		mtk_sgmii_reset(mpcs);
  		regmap_set_bits(mpcs->regmap, SGMSYS_RESERVED_0,
  				SGMII_SW_RESET);
-@@ -237,6 +256,8 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -241,6 +260,8 @@ static int mtk_pcs_lynxi_config(struct p
  			     SGMII_LINK_TIMER_VAL(link_timer));
  
  		mpcs->interface = interface;
@@ -95,7 +95,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  		mode_changed = true;
  	}
  
-@@ -267,6 +288,10 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -271,6 +292,10 @@ static int mtk_pcs_lynxi_config(struct p
  	usleep_range(50, 100);
  	regmap_write(mpcs->regmap, SGMSYS_QPHY_PWR_STATE_CTRL, 0);
  
@@ -106,7 +106,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  	return changed || mode_changed;
  }
  
-@@ -312,6 +337,9 @@ static int mtk_pcs_lynxi_enable(struct p
+@@ -316,6 +341,9 @@ static int mtk_pcs_lynxi_enable(struct p
  		clk_prepare_enable(mpcs->sgmii_tx);
  	}
  
@@ -116,7 +116,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  	return 0;
  }
  
-@@ -327,6 +355,9 @@ static void mtk_pcs_lynxi_disable(struct
+@@ -331,6 +359,9 @@ static void mtk_pcs_lynxi_disable(struct
  	}
  
  	mpcs->interface = PHY_INTERFACE_MODE_NA;
@@ -126,7 +126,7 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add pextp reset
  }
  
  static const struct phylink_pcs_ops mtk_pcs_lynxi_ops = {
-@@ -449,6 +480,13 @@ static int mtk_pcs_lynxi_probe(struct pl
+@@ -453,6 +484,13 @@ static int mtk_pcs_lynxi_probe(struct pl
  	if (IS_ERR(mpcs->sgmii_tx))
  		return PTR_ERR(mpcs->sgmii_tx);
  
