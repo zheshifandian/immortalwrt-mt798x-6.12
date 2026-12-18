@@ -1,0 +1,84 @@
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] mt_wifi: silence noisy EHT config and teardown logs
+
+Drop the per-parameter EHT config dumps (wlan_config_set_eht_tx_nss,
+rx_nss, bw, ...) and their profile parser prefixes from the default kernel
+log by routing the direct MTWF_PRINT calls through pr_debug. These prints
+bypass MTWF_DBG and are emitted with the default printk level, flooding
+/dev/kmsg with kern.debug records during interface setup.
+
+Also lower two expected/benign teardown diagnostics from ERROR to DEBUG so
+they stay out of the log unless debug logging is explicitly enabled:
+ - APStopByBss: Invalid wdev(%d) when stopping an uninitialized BSS
+ - FtmMgmtExitByWdev: wdev is NULL for unused wdev slots
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/mt_wifi/protocol/be/config_eht.c
++++ b/mt_wifi/protocol/be/config_eht.c
+@@ -16,6 +16,13 @@
+ #include "rt_config.h"
+ #include "config_internal.h"
+ 
++/* EHT config setters are invoked repeatedly during interface setup; route
++ * their parameter dumps through pr_debug so they no longer flood /dev/kmsg
++ * with kern.debug lines. Dynamic debug can re-enable them when needed.
++ */
++#undef MTWF_PRINT
++#define MTWF_PRINT(...) pr_debug(__VA_ARGS__)
++
+ #define DEFAULT_STR_BITMAP 0x7
+ #define DEFAULT_LINK_ANT_NUM 1
+ 
+--- a/mt_wifi/profiles/ap_profile.c
++++ b/mt_wifi/profiles/ap_profile.c
+@@ -22,6 +22,12 @@
+ */
+ #include "rt_config.h"
+ 
++/* Profile parser progress/error lines are debug diagnostics paired with the
++ * config setter dumps; keep them out of the kernel log by default.
++ */
++#undef MTWF_PRINT
++#define MTWF_PRINT(...) pr_debug(__VA_ARGS__)
++
+ #ifndef CONFIG_PROFILE_OFF
+ 
+ #ifdef CONFIG_AP_SUPPORT
+--- a/mt_wifi/profiles/sta_profile.c
++++ b/mt_wifi/profiles/sta_profile.c
+@@ -22,6 +22,12 @@
+ */
+ #include "rt_config.h"
+ 
++/* Profile parser progress/error lines are debug diagnostics paired with the
++ * config setter dumps; keep them out of the kernel log by default.
++ */
++#undef MTWF_PRINT
++#define MTWF_PRINT(...) pr_debug(__VA_ARGS__)
++
+ #ifndef CONFIG_PROFILE_OFF
+ 
+ #ifdef CONFIG_STA_SUPPORT
+--- a/mt_wifi/ap/ap.c
++++ b/mt_wifi/ap/ap.c
+@@ -1749,7 +1749,7 @@
+ 	wdev_bss = &pMbss->wdev;
+ 
+ 	if (wdev_bss->if_dev == NULL) {
+-		MTWF_DBG(pAd, DBG_CAT_INTF, CATINTF_DOWN, DBG_LVL_ERROR, "Invalid wdev(%d)\n", wdev_bss->wdev_idx);
++		MTWF_DBG(pAd, DBG_CAT_INTF, CATINTF_DOWN, DBG_LVL_DEBUG, "Invalid wdev(%d)\n", wdev_bss->wdev_idx);
+ 		return;
+ 	}
+ 
+--- a/mt_wifi/feature/ftm/ftm.c
++++ b/mt_wifi/feature/ftm/ftm.c
+@@ -1357,7 +1357,7 @@
+ 				RTMPReleaseTimer(&pEntry->BurstCountDownTimer, &Canceled);
+ 			}
+ 		} else
+-			MTWF_DBG(pAd, DBG_CAT_PROTO, CATPROTO_FTM, DBG_LVL_ERROR,
++			MTWF_DBG(pAd, DBG_CAT_PROTO, CATPROTO_FTM, DBG_LVL_DEBUG,
+ 				"wdev is NULL\n");
+ 	}
+ }
