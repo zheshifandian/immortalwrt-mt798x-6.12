@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] net: ethernet: mtk_eth_soc: bypass PPE for EtherType-based DSA conduits
+
+The MT7988 packet processing engine cannot parse the EtherType-based DSA
+tags used by Motorcomm YT921x/YT922x switches (8-byte tag between SA and
+ET). When eth->soc->offload_version is set, mtk_open() forces every GMAC's
+RX path into the PPE via gdma_to_ppe[], so frames coming from the switch
+are consumed by the PPE and never reach the DSA tag driver on the conduit.
+The HNAT driver already avoids forcing PPE forwarding for DSA conduits,
+but its notifier runs too late (and mtk_open() already sets the to-PPE
+value), so the conduit stays on the PPE path.
+
+Keep conduits using those tagging protocols on the CPU/PDMA path instead,
+so the EtherType-tagged frames are delivered to the DSA tagger and the
+switch LAN ports work.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -4968,6 +4968,20 @@
+ #endif
+ }
+ 
++/* The PPE cannot parse EtherType-based DSA tags (YT921x/YT922x), so keep
++ * such conduits on the PDMA path and let the DSA tag driver strip them.
++ */
++static bool mtk_dsa_conduit_bypass_ppe(struct net_device *dev)
++{
++#if IS_ENABLED(CONFIG_NET_DSA)
++	if (netdev_uses_dsa(dev) && dev->dsa_ptr->tag_ops &&
++	    (dev->dsa_ptr->tag_ops->proto == DSA_TAG_PROTO_YT921X ||
++	     dev->dsa_ptr->tag_ops->proto == DSA_TAG_PROTO_YT922X))
++		return true;
++#endif
++	return false;
++}
++
+ /*
+  * Recompute the per-conduit DSA user-port queue map.  Each conduit's mac
+  * gets a queue base (queues 0..MTK_MAX_DEVS-1 are reserved for non-DSA
+@@ -5163,7 +5177,8 @@
+ 				continue;
+ 
+ 			target_mac = netdev_priv(eth->netdev[i]);
+-			if (!soc->offload_version)
++			if (mtk_dsa_conduit_bypass_ppe(eth->netdev[i]) ||
++			    !soc->offload_version)
+ 				gdm_config = MTK_GDMA_TO_PDMA;
+ 			else
+ 				gdm_config = soc->reg_map->gdma_to_ppe[target_mac->ppe_idx];

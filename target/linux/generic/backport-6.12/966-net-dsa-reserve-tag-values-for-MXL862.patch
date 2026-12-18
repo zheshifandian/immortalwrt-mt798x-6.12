@@ -1,0 +1,114 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenWrt <openwrt@openwrt.org>
+Date: Tue, 16 Dec 2025 00:00:00 +0000
+Subject: [PATCH] net: dsa: reserve tag values for MXL862 and Motorcomm YT92xx
+
+The YT92xx DSA driver series expects the DSA tag protocol values for the
+MaxLinear MXL862 switches (30, 31) and the Motorcomm YT921x/YT922x
+switches (32, 33) to be already defined, since the Motorcomm tag protocols
+are numbered after the MaxLinear ones upstream.
+
+This fork does not carry the MXL862 switch driver, so reserve all four tag
+values (plus their enum entries, in upstream order after VSC73XX_8021Q)
+here. This keeps tag numbering in a single place and lets the YT921X and
+YT922X tag driver patches avoid touching dsa.h altogether.
+
+Signed-off-by: OpenWrt <openwrt@openwrt.org>
+---
+--- a/include/net/dsa.h
++++ b/include/net/dsa.h
+@@ -55,6 +55,10 @@
+ #define DSA_TAG_PROTO_LAN937X_VALUE		27
+ #define DSA_TAG_PROTO_VSC73XX_8021Q_VALUE	28
+ #define DSA_TAG_PROTO_BRCM_LEGACY_FCS_VALUE	29
++#define DSA_TAG_PROTO_MXL862_VALUE		30
++#define DSA_TAG_PROTO_MXL862_8021Q_VALUE	31
++#define DSA_TAG_PROTO_YT921X_VALUE		32
++#define DSA_TAG_PROTO_YT922X_VALUE		33
+ 
+ enum dsa_tag_protocol {
+ 	DSA_TAG_PROTO_NONE		= DSA_TAG_PROTO_NONE_VALUE,
+@@ -87,6 +91,10 @@
+ 	DSA_TAG_PROTO_RZN1_A5PSW	= DSA_TAG_PROTO_RZN1_A5PSW_VALUE,
+ 	DSA_TAG_PROTO_LAN937X		= DSA_TAG_PROTO_LAN937X_VALUE,
+ 	DSA_TAG_PROTO_VSC73XX_8021Q	= DSA_TAG_PROTO_VSC73XX_8021Q_VALUE,
++	DSA_TAG_PROTO_MXL862		= DSA_TAG_PROTO_MXL862_VALUE,
++	DSA_TAG_PROTO_MXL862_8021Q	= DSA_TAG_PROTO_MXL862_8021Q_VALUE,
++	DSA_TAG_PROTO_YT921X		= DSA_TAG_PROTO_YT921X_VALUE,
++	DSA_TAG_PROTO_YT922X		= DSA_TAG_PROTO_YT922X_VALUE,
+ };
+ 
+ struct dsa_switch;
+diff --git a/include/net/flow_offload.h b/include/net/flow_offload.h
+--- a/include/net/flow_offload.h
++++ b/include/net/flow_offload.h
+@@ -233,5 +233,20 @@ void flow_action_cookie_destroy(struct flow_action_cookie *cookie);
+ void flow_action_cookie_destroy(struct flow_action_cookie *cookie);
+ 
++struct flow_action_police {
++	u32			burst;
++	u64			rate_bytes_ps;
++	u64			peakrate_bytes_ps;
++	u32			avrate;
++	u16			overhead;
++	u64			burst_pkt;
++	u64			rate_pkt_ps;
++	u32			mtu;
++	struct {
++		enum flow_action_id	act_id;
++		u32			extval;
++	} exceed, notexceed;
++};
++
+ struct flow_action_entry {
+ 	enum flow_action_id		id;
+ 	u32				hw_index;
+@@ -278,18 +292,5 @@ struct flow_action_entry {
+ 		} sample;
+-		struct {				/* FLOW_ACTION_POLICE */
+-			u32			burst;
+-			u64			rate_bytes_ps;
+-			u64			peakrate_bytes_ps;
+-			u32			avrate;
+-			u16			overhead;
+-			u64			burst_pkt;
+-			u64			rate_pkt_ps;
+-			u32			mtu;
+-			struct {
+-				enum flow_action_id	act_id;
+-				u32			extval;
+-			} exceed, notexceed;
+-		} police;
++		struct flow_action_police police;
+ 		struct {				/* FLOW_ACTION_CT */
+ 			int action;
+ 			u16 zone;
+@@ -694,5 +697,6 @@ struct flow_cls_common_offload {
+ 	u32 prio;
+ 	struct netlink_ext_ack *extack;
++	bool skip_sw;
+ };
+ 
+ struct flow_cls_offload {
+diff --git a/include/net/dsa.h b/include/net/dsa.h
+--- a/include/net/dsa.h
++++ b/include/net/dsa.h
+@@ -1412,4 +1420,18 @@ netdev_tx_t dsa_enqueue_skb(struct sk_buff *skb, struct net_device *dev);
+ void dsa_port_phylink_mac_change(struct dsa_switch *ds, int port, bool up);
+ bool dsa_supports_eee(struct dsa_switch *ds, int port);
+ 
++static inline unsigned long dsa_bridge_ports(struct dsa_switch *ds,
++					      const struct net_device *br)
++{
++	struct dsa_port *dp;
++	unsigned long mask = 0;
++
++	dsa_switch_for_each_user_port(dp, ds) {
++		if (dsa_port_offloads_bridge_dev(dp, br))
++			mask |= BIT(dp->index);
++	}
++
++	return mask;
++}
++
+ #endif

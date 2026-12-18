@@ -1,0 +1,50 @@
+net: pcs: mtk_usxgmii: add mediatek,force-fixed-10g property
+
+The USXGMII PCS always enables in-band AN for USXGMII mode. Fixed
+links to a switch CPU port (e.g. the Motorcomm YT922x on the GL.iNet
+GL-VB7200BE) run USXGMII with the rate forced and AN off on the far
+end, so the local AN never completes and link-up is delayed until the
+wait in mtk_usxgmii_pcs_link_up() times out.
+
+Add a "mediatek,force-fixed-10g" boolean property on the PCS node.
+When set, USXGMII mode is programmed like 10GBASE-R: interface force
+mode enabled and USXGMII AN disabled, matching a far end that forces
+10 Gbps.
+
+--- a/include/linux/pcs/pcs-mtk-usxgmii.h
++++ b/include/linux/pcs/pcs-mtk-usxgmii.h
+@@ -24,7 +24,8 @@ struct mtk_usxgmii_pcs {
+ 	phy_interface_t			interface;
+ 	unsigned int			polarity;
+ 	unsigned int			neg_mode;
+ 	bool				poll;
++	bool				force_fixed_10g;
+ 	struct delayed_work		link_poll;
+ 	struct phylink_link_state	state;
+ 	struct mutex			regmap_lock;
+--- a/drivers/net/pcs/pcs-mtk-usxgmii.c
++++ b/drivers/net/pcs/pcs-mtk-usxgmii.c
+@@ -149,10 +149,14 @@ static int mtk_usxgmii_pcs_config(struct phylink_pcs *pcs, unsigned int neg_mode,
+ 	bool mode_changed = false;
+ 
+ 	if (interface == PHY_INTERFACE_MODE_USXGMII) {
+-		an_ctrl = FIELD_PREP(USXGMII_AN_SYNC_CNT, 0x1FF) | USXGMII_AN_ENABLE;
++		an_ctrl = FIELD_PREP(USXGMII_AN_SYNC_CNT, 0x1FF);
++		if (!mpcs->force_fixed_10g)
++			an_ctrl |= USXGMII_AN_ENABLE;
+ 		link_timer = FIELD_PREP(USXGMII_LINK_TIMER_IDLE_DETECT, 0x7B) |
+ 			     FIELD_PREP(USXGMII_LINK_TIMER_COMP_ACK_DETECT, 0x7B) |
+ 			     FIELD_PREP(USXGMII_LINK_TIMER_AN_RESTART, 0x7B);
+ 		xfi_mode = FIELD_PREP(USXGMII_XFI_RX_MODE, USXGMII_XFI_MODE_10G) |
+ 			   FIELD_PREP(USXGMII_XFI_TX_MODE, USXGMII_XFI_MODE_10G);
++		if (mpcs->force_fixed_10g)
++			adapt_mode = USXGMII_RATE_UPDATE_MODE;
+ 	} else if (interface == PHY_INTERFACE_MODE_10GBASER) {
+@@ -482,6 +486,7 @@ static int mtk_usxgmii_probe(struct platform_device *pdev)
+ 	else if (of_property_read_bool(np, "mediatek,pnswap-tx"))
+ 		mpcs->polarity = USXGMII_PN_SWAP_TX;
+ 	else if (of_property_read_bool(np, "mediatek,pnswap-rx"))
+ 		mpcs->polarity = USXGMII_PN_SWAP_RX;
++	mpcs->force_fixed_10g = of_property_read_bool(np, "mediatek,force-fixed-10g");
+ 
+ 	mpcs->dev = dev;

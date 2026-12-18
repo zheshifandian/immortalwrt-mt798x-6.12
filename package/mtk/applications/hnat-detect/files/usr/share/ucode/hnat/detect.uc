@@ -190,6 +190,29 @@ let lan_ports = filter(lan_eps, dev => sysnet.is_switch_port_on_gmac(dev, roots)
 let ppd_name = null;
 if (length(lan_ports)) {
 	ppd_name = sysnet.resolve_gmac_endpoint(lan_ports[0], roots);
+	/* The PPE hardware cannot parse non-MTK EtherType-based DSA tags
+	 * (e.g. YT922X), so such a conduit must not be used as PPD: the
+	 * tagged traffic is kept on the PDMA path and HNAT reinjection
+	 * into the conduit would emit untagged frames. Never fall back to
+	 * the WAN device either (IS_PPD() takes precedence over IS_WAN()
+	 * in the HNAT hook); leave PPD unused when no other GMAC exists.
+	 * MTK-tag conduits are the expected PPD device and are kept. */
+	if (ppd_name) {
+		let tagging = sysnet.get_dsa_tagging(ppd_name);
+		/* MTK and YT922X_4B use VLAN-shaped tags that the PPE/HNAT can
+		 * encode; only EtherType-based tags (8-byte yt922x/yt921x) must
+		 * not be used as PPD. */
+		if (tagging && tagging != 'mtk' && tagging != 'yt922x_4b') {
+			let other_roots = filter(roots, r => r != ppd_name && r != wan_name);
+			if (length(other_roots)) {
+				log.info(`override: PPD ${ppd_name} uses ${tagging} tag, using ${other_roots[0]} instead`);
+				ppd_name = other_roots[0];
+			} else {
+				log.info(`override: PPD ${ppd_name} uses ${tagging} tag, disabling PPD`);
+				ppd_name = '/';
+			}
+		}
+	}
 } else {
 	ppd_name = filter(lan_eps, dev => index(roots, dev) >= 0)[0] || null;
 }

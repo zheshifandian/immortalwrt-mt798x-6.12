@@ -18,6 +18,7 @@
 #include <linux/if.h>
 #include <linux/if_ether.h>
 #include <net/dsa.h>
+#include <linux/dsa/yt922x.h>
 #include <net/netevent.h>
 #include <net/netfilter/nf_conntrack_zones.h>
 #include <linux/mod_devicetable.h>
@@ -1446,6 +1447,25 @@ enum FoeIpAct {
 	 (dp)->cpu_dp->tag_ops->proto == DSA_TAG_PROTO_MXL862_8021Q)
 #define IS_DSA_TAG_PROTO_MTK(dp)				        \
 	((dp)->cpu_dp->tag_ops->proto == DSA_TAG_PROTO_MTK)
+#define IS_DSA_TAG_PROTO_YT922X_4B(dp)				        \
+	((dp)->cpu_dp->tag_ops->proto == DSA_TAG_PROTO_YT922X_4B)
+
+/* The PPE/HNAT DSA egress tag encoder only understands MTK, 802.1Q-style
+ * (tag_8021q/MxL862xx) and the VLAN-shaped YT922X_4B switch tag. Keep the
+ * eight-byte EtherType YT921x/YT922x conduits on the PDMA path.
+ */
+static inline bool hnat_dsa_tag_unsupported(struct net_device *dev)
+{
+#if defined(CONFIG_NET_DSA)
+	if (!netdev_uses_dsa(dev))
+		return false;
+
+	return dev->dsa_ptr->tag_ops->proto == DSA_TAG_PROTO_YT921X ||
+	       dev->dsa_ptr->tag_ops->proto == DSA_TAG_PROTO_YT922X;
+#else
+	return false;
+#endif
+}
 #define NONE_DSA_PORT 0xff
 #define MAX_CRSN_NUM 32
 #define IPV6_HDR_LEN 40

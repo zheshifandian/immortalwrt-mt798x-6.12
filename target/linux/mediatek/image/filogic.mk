@@ -1836,6 +1836,28 @@ define Device/glinet_gl-mt3600be
 endef
 TARGET_DEVICES += glinet_gl-mt3600be
 
+define Device/glinet_gl-vb7200be
+  DEVICE_VENDOR := GL.iNet
+  DEVICE_MODEL := GL-VB7200BE
+  DEVICE_DTS := mt7988d-glinet-gl-vb7200be
+  DEVICE_DTS_DIR := ../dts
+  DEVICE_PACKAGES := kmod-mt798x-2p5g-phy \
+	kmod-hwmon-pwmfan kmod-usb3 automount f2fsck mkf2fs
+  SUPPORTED_DEVICES += glinet,gl-vb7200be
+  KERNEL := kernel-bin | lzma | \
+	fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
+  KERNEL_INITRAMFS := kernel-bin | lzma | \
+	fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd
+  KERNEL_IN_UBI := 1
+  KERNEL_LOADADDR := 0x48000000
+  UBINIZE_OPTS := -E 5
+  BLOCKSIZE := 128k
+  PAGESIZE := 2048
+  IMAGE_SIZE := 482048k
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-gl-metadata
+endef
+TARGET_DEVICES += glinet_gl-vb7200be
+
 define Device/glinet_gl-mt6000
   DEVICE_VENDOR := GL.iNet
   DEVICE_MODEL := GL-MT6000

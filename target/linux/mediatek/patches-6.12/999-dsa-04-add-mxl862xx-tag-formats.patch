@@ -18,28 +18,6 @@ The MaxLinear MXL862xx family of switches can either be used with a
 VLANs to destinguish user ports. 
 Add support for both tag formats.
 
-diff --git a/include/net/dsa.h b/include/net/dsa.h
-index 6f2a397..5ccd598 100644
---- a/include/net/dsa.h
-+++ b/include/net/dsa.h
-@@ -55,6 +55,8 @@ struct tc_action;
- #define DSA_TAG_PROTO_LAN937X_VALUE		27
- #define DSA_TAG_PROTO_VSC73XX_8021Q_VALUE	28
- #define DSA_TAG_PROTO_BRCM_LEGACY_FCS_VALUE	29
-+#define DSA_TAG_PROTO_MXL862_VALUE		30
-+#define DSA_TAG_PROTO_MXL862_8021Q_VALUE	31
- 
- enum dsa_tag_protocol {
- 	DSA_TAG_PROTO_NONE		= DSA_TAG_PROTO_NONE_VALUE,
-@@ -87,6 +89,8 @@ enum dsa_tag_protocol {
- 	DSA_TAG_PROTO_RZN1_A5PSW	= DSA_TAG_PROTO_RZN1_A5PSW_VALUE,
- 	DSA_TAG_PROTO_LAN937X		= DSA_TAG_PROTO_LAN937X_VALUE,
- 	DSA_TAG_PROTO_VSC73XX_8021Q	= DSA_TAG_PROTO_VSC73XX_8021Q_VALUE,
-+	DSA_TAG_PROTO_MXL862		= DSA_TAG_PROTO_MXL862_VALUE,
-+	DSA_TAG_PROTO_MXL862_8021Q	= DSA_TAG_PROTO_MXL862_8021Q_VALUE,
- };
- 
- struct dsa_switch;
 diff --git a/net/dsa/Kconfig b/net/dsa/Kconfig
 index 869cbe5..a05fe9c 100644
 --- a/net/dsa/Kconfig

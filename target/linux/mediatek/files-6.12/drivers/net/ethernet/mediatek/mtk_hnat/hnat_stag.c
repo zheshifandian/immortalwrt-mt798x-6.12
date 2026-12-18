@@ -62,8 +62,17 @@ int hnat_dsa_fill_stag(const struct net_device *netdev,
 	if (hnat_entry_vlan_fields(entry, &vlan1, &vlan2, &sp_tag))
 		return -EINVAL;
 
-	if (IS_DSA_TAG_PROTO_8021Q(dp)) {
-		dsa_tag = port_index | GENMASK(11, 10);
+	if (IS_DSA_TAG_PROTO_8021Q(dp) || IS_DSA_TAG_PROTO_YT922X_4B(dp)) {
+		if (IS_DSA_TAG_PROTO_YT922X_4B(dp)) {
+			/* The four-byte YT922x CPU port tag is an 802.1Q-shaped
+			 * header carrying the destination port bitmap in its TCI.
+			 */
+			dsa_tag = yt922x_4b_port_tag(port_index);
+			if (!dsa_tag)
+				return -EINVAL;
+		} else {
+			dsa_tag = port_index | GENMASK(11, 10);
+		}
 
 		if (entry->bfib1.vlan_layer) {
 			/* PPE entry can only be filled up to 2 VLAN layers,

@@ -308,10 +308,15 @@ static void foe_clear_ethdev_bind_entries(struct net_device *dev)
 		if (IS_ERR(dp))
 			return;
 
-		if (IS_DSA_TAG_PROTO_8021Q(dp))
+		if (IS_DSA_TAG_PROTO_YT922X_4B(dp)) {
+			dsa_tag = yt922x_4b_port_tag(port_id);
+			if (!dsa_tag)
+				return;
+		} else if (IS_DSA_TAG_PROTO_8021Q(dp)) {
 			dsa_tag = port_id | GENMASK(11, 10);
-		else
+		} else {
 			dsa_tag = BIT(port_id);
+		}
 	}
 
 	for (i = 0; i < CFG_PPE_NUM; i++) {
@@ -325,7 +330,8 @@ static void foe_clear_ethdev_bind_entries(struct net_device *dev)
 							   entry->ipv6_5t_route.iblk2.dp == gmac;
 
 			if (match_dev && port_id >= 0) {
-				if (IS_DSA_TAG_PROTO_8021Q(dp)) {
+				if (IS_DSA_TAG_PROTO_8021Q(dp) ||
+				    IS_DSA_TAG_PROTO_YT922X_4B(dp)) {
 					match_dev = (IS_IPV4_GRP(entry)) ?
 						entry->ipv4_hnapt.vlan1 == dsa_tag :
 						entry->ipv6_5t_route.vlan1 == dsa_tag;
@@ -392,6 +398,12 @@ static void gmac_ppe_fwd_enable(struct net_device *dev)
 
 	if (dsa_user_dev_check(master_dev))
 		hnat_dsa_get_port(&master_dev);
+
+	/* Skip DSA conduits whose EtherType-based tag (YT921x/YT922x) the PPE
+	 * cannot parse; VLAN-shaped tags (MTK/802.1Q-style and YT922X_4B) can
+	 * stay on the PPE/HNAT path. */
+	if (hnat_dsa_tag_unsupported(master_dev))
+		return;
 
 	for (i = 0; i < MTK_MAX_DEVS; i++) {
 		if (eth->netdev[i] == master_dev)
