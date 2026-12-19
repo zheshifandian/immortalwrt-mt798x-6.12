@@ -19,15 +19,15 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
 
 --- a/drivers/net/phy/realtek/realtek_main.c
 +++ b/drivers/net/phy/realtek/realtek_main.c
-@@ -194,7 +194,6 @@ MODULE_LICENSE("GPL");
+@@ -196,7 +196,6 @@ MODULE_LICENSE("GPL");
  
  struct rtl821x_priv {
  	u16 phycr1;
 -	bool has_phycr2;
  	bool disable_clk_out;
  	struct clk *clk;
- 	/* rtl8211f */
-@@ -245,7 +244,6 @@ static int rtl821x_probe(struct phy_devi
+ 	u32 saved_wolopts;
+@@ -246,7 +245,6 @@ static int rtl821x_probe(struct phy_devi
  {
  	struct device *dev = &phydev->mdio.dev;
  	struct rtl821x_priv *priv;
@@ -35,7 +35,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	int ret;
  
  	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
-@@ -265,7 +263,6 @@ static int rtl821x_probe(struct phy_devi
+@@ -266,7 +264,6 @@ static int rtl821x_probe(struct phy_devi
  	if (of_property_read_bool(dev->of_node, "realtek,aldps-enable"))
  		priv->phycr1 |= RTL8211F_ALDPS_PLL_OFF | RTL8211F_ALDPS_ENABLE | RTL8211F_ALDPS_XTAL_OFF;
  
@@ -43,7 +43,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	priv->disable_clk_out = of_property_read_bool(dev->of_node,
  						      "realtek,clkout-disable");
  
-@@ -683,7 +680,8 @@ static int rtl8211f_config_init(struct p
+@@ -639,7 +636,8 @@ static int rtl8211f_config_init(struct p
  	if (ret)
  		return ret;
  

@@ -1,0 +1,115 @@
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] net: phy: motorcomm: support YT9224 internal 2.5G PHYs
+
+The four internal UTP PHYs of the YT9224 switch are 2.5GBASE-T capable,
+but without a specific driver they bind to the generic Clause 22 PHY
+driver, which only reports 10/100/1000BASE-T. Phylink then intersects
+that with the switch MAC capabilities and never enables 2500BASE-T.
+
+Add a driver entry matched by the YT9224 internal MDIO bus. It exposes
+2500baseT_Full and decodes the negotiated speed from the Motorcomm
+specific status register, so the LAN ports can link at 2.5Gbps.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/drivers/net/phy/motorcomm.c
++++ b/drivers/net/phy/motorcomm.c
+@@ -11,6 +11,7 @@
+ #include <linux/etherdevice.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/phy.h>
+ #include <linux/property.h>
+ 
+@@ -3018,6 +3019,72 @@
+ 	return 0;
+ }
+ 
++static int yt9224_intphy_match_phy_device(struct phy_device *phydev,
++					  const struct phy_driver *phydrv)
++{
++	struct device_node *np, *parent;
++	bool match = false;
++
++	np = of_node_get(phydev->mdio.dev.of_node);
++	if (!np)
++		return false;
++
++	while ((parent = of_get_parent(np))) {
++		if (of_device_is_compatible(parent, "motorcomm,yt9224")) {
++			match = true;
++			of_node_put(parent);
++			break;
++		}
++		of_node_put(np);
++		np = parent;
++	}
++	of_node_put(np);
++
++	return match;
++}
++
++static int yt9224_intphy_get_features(struct phy_device *phydev)
++{
++	int ret;
++
++	ret = genphy_read_abilities(phydev);
++	if (ret)
++		return ret;
++
++	linkmode_set_bit(ETHTOOL_LINK_MODE_2500baseT_Full_BIT,
++			 phydev->supported);
++
++	return 0;
++}
++
++static int yt9224_intphy_read_status(struct phy_device *phydev)
++{
++	int val, ret;
++
++	ret = genphy_read_status(phydev);
++	if (ret)
++		return ret;
++
++	ret = ytphy_write_ext_with_lock(phydev,
++					YT8521_REG_SPACE_SELECT_REG,
++					YT8521_RSSR_UTP_SPACE);
++	if (ret)
++		return ret;
++
++	val = phy_read(phydev, YTPHY_SPECIFIC_STATUS_REG);
++	if (val < 0)
++		return val;
++
++	if (val & YTPHY_SSR_LINK) {
++		yt8821_adjust_status(phydev, val);
++		phydev->link = 1;
++	} else {
++		phydev->link = 0;
++	}
++
++	return 0;
++}
++
+ /**
+  * yt8821_modify_utp_fiber_bmcr - bits modify a PHY's BMCR register
+  * @phydev: the phy_device struct
+@@ -3163,6 +3230,17 @@
+ 		.resume		= yt8521_resume,
+ 	},
+ 	{
++		.match_phy_device = yt9224_intphy_match_phy_device,
++		.name			= "YT9224 Internal 2.5G Ethernet",
++		.flags			= PHY_IS_INTERNAL,
++		.get_features		= yt9224_intphy_get_features,
++		.config_aneg		= genphy_config_aneg,
++		.read_status		= yt9224_intphy_read_status,
++		.soft_reset		= genphy_soft_reset,
++		.suspend		= genphy_suspend,
++		.resume			= genphy_resume,
++	},
++	{
+ 		PHY_ID_MATCH_EXACT(PHY_ID_YT8821),
+ 		.name			= "YT8821 2.5Gbps PHY",
+ 		.get_features		= yt8821_get_features,
