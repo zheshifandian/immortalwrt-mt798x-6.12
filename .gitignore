@@ -35,3 +35,11 @@ git-src
 .cproject
 .ccache
 .vscode*
+SF-VB7200BE.bin
+
+package/mod/adguardhome
+package/mod/luci-app-adguardhome
+package/mod/luci-app-openclash
+!/dl/datconf*
+!/dl/mt79*
+!/dl/warp*
