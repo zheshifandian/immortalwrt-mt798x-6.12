@@ -80,6 +80,11 @@ export function has_phy(dev) {
     return (fs.readlink(net_path(dev, 'phydev')) != null);
 };
 
+export function get_dsa_tagging(dev) {
+    let tag = fs.readfile(net_path(dev, 'dsa/tagging'));
+    return tag ? trim(tag) : null;
+};
+
 /*
  * Switch (DSA-like) user port detection:
  * - do NOT rely on /dsa/*, because some systems don't expose it

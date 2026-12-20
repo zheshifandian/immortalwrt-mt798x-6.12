@@ -1,0 +1,36 @@
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] mt_wifi: quiet HcGetBandByWdev hook diagnostic
+
+HcGetBandByWdev() is called from ACS/DFS and link setup paths with wdevs
+that may not have an hdev_ctrl hook yet (or virtual wdevs that never get
+one). The driver already falls back to band 0, but logs ERROR on every
+call, producing bursts of "no hook api, please check." in logread.
+
+Keep the existing fallback and lower this expected diagnostic to DEBUG so
+it is hidden by default and still available when debug logging is enabled.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/mt_wifi/hw_ctrl/hdev_ctrl.c
++++ b/mt_wifi/hw_ctrl/hdev_ctrl.c
+@@ -639,11 +639,15 @@
+ 
+ 	if (ctrl && ctrl->hdev_ops && ctrl->hdev_ops->get_link)
+ 		return ctrl->hdev_ops->get_link(wdev);
+-	else {
+-		MTWF_DBG(NULL, DBG_CAT_HW, CATHW_HDEV_CTRL, DBG_LVL_ERROR,
+-			"no hook api, please check.\n");
+-		return 0;
+-	}
++
++	/* Some virtual/partially initialized wdevs (e.g. during ACS/DFS or
++	 * link setup) have no hdev_ctrl hook yet. Returning band 0 is the
++	 * existing fallback; keep it but don't treat this expected condition
++	 * as an error on every call.
++	 */
++	MTWF_DBG(NULL, DBG_CAT_HW, CATHW_HDEV_CTRL, DBG_LVL_DEBUG,
++		 "no hook api, please check.\n");
++	return 0;
+ }
+ 
+ /*

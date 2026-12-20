@@ -1,0 +1,22 @@
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] mt_wifi: remove connac_if_config_phy channel log
+
+connac_if_config_phy() prints an INFO message every time the channel is
+updated, producing repeated "update channel to N" messages in dmesg.
+Remove the diagnostic; the function has no other side effects.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/wlan_hwifi/interface/connac_if.c
++++ b/wlan_hwifi/interface/connac_if.c
+@@ -956,10 +956,6 @@ static int connac_if_tx_kick(struct mtk_mac_hw *hw)
+ static int
+ connac_if_config_phy(struct mtk_mac_hw *hw, struct mtk_mac_phy *mac_phy)
+ {
+-	struct mtk_hw_phy *hw_phy = hw->priv;
+-	struct mtk_hw_dev *hw_dev = hw_phy->hw_dev;
+-
+-	dev_info(hw_dev->dev, "%s(): update channel to %d\n", __func__, mac_phy->chan);
+ 	/*TODO: do some tx/rx stop change state*/
+ 	return 0;
+ }

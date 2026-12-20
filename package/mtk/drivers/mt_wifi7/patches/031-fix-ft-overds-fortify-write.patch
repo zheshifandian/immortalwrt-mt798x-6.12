@@ -1,0 +1,34 @@
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] mt_wifi: avoid FORTIFY field-spanning write in FT over-DS
+
+FT_OverDs_SimReq() copies the PMKID count and value through EID_STRUCT's
+one-byte Octet field. Although RSN_IE has enough room, FORTIFY sees a
+write past the declared field and fails the build with
+-Werror=attribute-warning.
+
+Write the PMKID bytes explicitly so the compiler no longer treats the
+copy as a field-spanning memcpy.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/mt_wifi/feature/ft/ft_iocl.c
++++ b/mt_wifi/feature/ft/ft_iocl.c
+@@ -896,13 +896,16 @@
+ 	rsn_len += sizeof(RSN_CAPABILITIES);
+ }
+ {/* 4. Insert PMKID */
+ 	PUCHAR pPMKList = (PUCHAR)(pRsnIe_payload + rsn_len);
++	UINT32 i;
+ 	UCHAR PMKID[16] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09
+ 				, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f};
+ 	UCHAR PMKCount[2] = {0x01, 0x00};
+ 
+-	NdisMoveMemory(pPMKList, PMKCount, 2);
+-	NdisMoveMemory(pPMKList+2, PMKID, 16);
++	pPMKList[0] = PMKCount[0];
++	pPMKList[1] = PMKCount[1];
++	for (i = 0; i < sizeof(PMKID); i++)
++		pPMKList[2 + i] = PMKID[i];
+ 
+ 	rsn_len += 18;
+ }

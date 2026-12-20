@@ -133,6 +133,9 @@ mediatek_setup_interfaces()
 	bananapi,bpi-r4-lite)
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4 sfp-lan" wan
 		;;
+	glinet,gl-vb7200be)
+		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" wan
+		;;
 	bananapi,bpi-r4-2g5|\
 	bananapi,bpi-r4-poe)
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "wan sfp-wan"
@@ -318,6 +321,11 @@ mediatek_setup_macs()
 	hiveton,h5000m)
 		lan_mac=$(macaddr_generate_from_mmc_cid mmcblk0)
 		wan_mac=$(macaddr_add "$lan_mac" 1)
+		label_mac=$wan_mac
+		;;
+	glinet,gl-vb7200be)
+		wan_mac=$(mtd_get_mac_binary "Factory" "0x4000")
+		lan_mac=$(macaddr_add "$wan_mac" 1)
 		label_mac=$wan_mac
 		;;
 	jiorouter,ax6000-jidu6101)

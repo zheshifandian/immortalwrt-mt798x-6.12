@@ -19,6 +19,7 @@
 'use strict';
 
 import * as fs from 'fs';
+import * as uci from 'uci';
 
 import { defs, wpad_overlay } from 'mtwifi.defaults';
 import * as netifd from 'mtwifi.netifd';
@@ -141,6 +142,12 @@ function prepare_wpad_data(data, iface_items, phy) {
         config: clone_config(data.config || {}),
         interfaces: {}
     };
+    /* netifd may carry the country code of another radio. Read the current
+     * wifi-device section directly so each hostapd instance gets its own. */
+    let radio_country = uci.cursor().get('wireless', data.device, 'country');
+    if (radio_country)
+        wdata.config.country = radio_country;
+
     let device_overlay = wpad_overlay.device;
     let iface_overlay = wpad_overlay.iface;
 

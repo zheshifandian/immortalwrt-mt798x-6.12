@@ -1,0 +1,44 @@
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] mt_wifi: fix mismatched include guards
+
+GCC 16 reports -Werror=header-guard when the macro checked by #ifndef
+does not match the macro defined immediately after it. Fix the affected
+band steering and WAPP headers by defining the same guard macro that is
+checked and referenced by the trailing #endif comment.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/mt_wifi/include/feature/band_steering/band_steering.h
++++ b/mt_wifi/include/feature/band_steering/band_steering.h
+@@ -19,7 +19,7 @@
+ */
+ 
+ #ifndef _BAND_STEERING_H_
+-#define __BAND_STEERING_H__
++#define _BAND_STEERING_H_
+ 
+ #ifdef BAND_STEERING
+ 
+--- a/mt_wifi/include/feature/band_steering/band_steering_def.h
++++ b/mt_wifi/include/feature/band_steering/band_steering_def.h
+@@ -19,7 +19,7 @@
+ */
+ 
+ #ifndef _BAND_STEERING_DEF_H_
+-#define __BAND_STEERING_DEF_H__
++#define _BAND_STEERING_DEF_H_
+ 
+ #ifdef BAND_STEERING
+ #ifndef DOT11_N_SUPPORT
+--- a/mt_wifi/include/feature/wapp/wapp.h
++++ b/mt_wifi/include/feature/wapp/wapp.h
+@@ -19,8 +19,8 @@
+ */
+ #include "rt_config.h"
+ 
+ #ifndef _WAPP_H_
+-#define __WAPP_H__
++#define _WAPP_H_
+ 
+ #ifdef WAPP_SUPPORT
+ struct wapp_req;

@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] net: ethernet: mtk_eth_soc: disable TX offload for YT922x tags
+
+The MediaTek hardware parser cannot handle the eight-byte YT922x CPU tag
+when calculating transport checksums or performing TCP segmentation.
+DSA copies the conduit offload features to the slave devices, so a packet
+sent through a DSA user port keeps CHECKSUM_PARTIAL until it reaches the
+conduit. mtk_eth_soc then tells the hardware to complete the checksum, but
+with the YT922x tag inserted between the MAC addresses and the EtherType
+the hardware computes a checksum over the wrong offsets (and the DHCP
+responses from dnsmasq reach the client with a bad UDP checksum).
+
+Add a per-skb DSA feature check and clear the checksum/GSO offload bits
+for YT922x conduits so the networking core completes checksums and
+segmentation in software. Also cover DSA_TAG_PROTO_RTL8_4 which has the
+same problem.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -7142,6 +7142,35 @@
+ 	return queue;
+ }
+ 
++#if IS_ENABLED(CONFIG_NET_DSA)
++static netdev_features_t mtk_features_check(struct sk_buff *skb,
++					   struct net_device *dev,
++					   netdev_features_t features)
++{
++	/* No point in doing any of this if neither checksum nor GSO are
++	 * being requested for this frame. We can rule out both by just
++	 * checking for CHECKSUM_PARTIAL
++	 */
++	if (skb->ip_summed != CHECKSUM_PARTIAL)
++		return features;
++
++	if (netdev_uses_dsa(dev) && dev->dsa_ptr->tag_ops) {
++		const struct dsa_device_ops *tag_ops = dev->dsa_ptr->tag_ops;
++
++		/* The MediaTek hardware parser cannot skip the eight-byte
++		 * YT921x/YT922x CPU tag when validating checksums or doing GSO,
++		 * so let the networking core handle it in software.
++		 */
++		if (tag_ops->proto == DSA_TAG_PROTO_RTL8_4 ||
++		    tag_ops->proto == DSA_TAG_PROTO_YT921X ||
++		    tag_ops->proto == DSA_TAG_PROTO_YT922X)
++			features &= ~(NETIF_F_CSUM_MASK | NETIF_F_GSO_MASK);
++	}
++
++	return features;
++}
++#endif
++
+ static const struct ethtool_ops mtk_ethtool_ops = {
+ 	.get_link_ksettings	= mtk_get_link_ksettings,
+ 	.set_link_ksettings	= mtk_set_link_ksettings,
+@@ -7188,6 +7216,9 @@
+ 	.ndo_bpf		= mtk_xdp,
+ 	.ndo_xdp_xmit		= mtk_xdp_xmit,
+ 	.ndo_select_queue	= mtk_select_queue,
++#if IS_ENABLED(CONFIG_NET_DSA)
++	.ndo_features_check	= mtk_features_check,
++#endif
+ };
+ 
+ static int mtk_mux_create_phylink(struct mtk_mux *mux, unsigned int channel)

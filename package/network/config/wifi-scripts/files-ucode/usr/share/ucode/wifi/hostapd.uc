@@ -69,12 +69,23 @@ function device_log_append(config) {
 
 /* setup country code */
 function device_country_code(config) {
-	let status = global.ubus.call('network.wireless', 'status');
-	for (let name, radio in status) {
-		if (!radio.config.country)
-			continue;
-		config.country_code = radio.config.country;
+	/* wifi-scripts treats "country" as an alias for "country_code". The
+	 * alias is resolved before this function runs, so read country_code
+	 * and fall back to country only if it is still present.
+	 * "00" means World regulatory domain; hostapd rejects it as a numeric
+	 * country_code, so omit the country settings for that case. */
+	let country = config.country_code || config.country;
+
+	if (country == '00') {
+		delete config.country_code;
+		delete config.country;
+		delete config.ieee80211d;
+		delete config.ieee80211h;
+		return;
 	}
+
+	if (country)
+		config.country_code = country;
 
 	if (!exists(config, 'country_code'))
 		return;

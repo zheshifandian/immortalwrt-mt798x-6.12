@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] net: dsa: yt922x: run fixed-10G CPU link recovery for 10GBASE-R
+
+The YT9224 CPU port may be described as either USXGMII or 10GBASE-R in
+device tree. Both use the same forced-rate SerDes mode on the switch
+(mode 6). yt922x_pcs_config() already programs the fixed-10G SerDes for
+10GBASE-R, but yt922x_port_up() only arms pp->fixed_usxgmii_10g for
+USXGMII, so the CPU MAC resync worker never runs when the port is
+described as 10GBASE-R.
+
+With a fixed link, phylink does not wait for the switch SerDes to lock,
+and the CPU MAC needs its PORTn_CTRL/FORCE_OP written again once the
+SerDes link is up. Without that recovery the CPU port never passes
+frames, leaving all switch LAN ports without connectivity (e.g. no DHCP
+answers).
+
+Accept PHY_INTERFACE_MODE_10GBASER as a fixed-10G CPU link as well.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/drivers/net/dsa/yt921x.c
++++ b/drivers/net/dsa/yt921x.c
+@@ -5103,9 +5103,10 @@ yt922x_port_up(struct yt921x_priv *priv, int port, unsigned int mode,
+ 	pp->fixed_usxgmii_10g = false;
+ 	cancel_delayed_work(&pp->cpu_mac_work);
+ 	fixed_usxgmii = dsa_is_cpu_port(&priv->ds, port) &&
+ 		       mode == MLO_AN_FIXED &&
+-		       interface == PHY_INTERFACE_MODE_USXGMII &&
++		       (interface == PHY_INTERFACE_MODE_USXGMII ||
++			interface == PHY_INTERFACE_MODE_10GBASER) &&
+ 		       speed == SPEED_10000 && duplex == DUPLEX_FULL;
+ 	if (fixed_usxgmii) {
+ 		res = yt922x_fixed_usxgmii_config(priv, port);
+ 		if (res)

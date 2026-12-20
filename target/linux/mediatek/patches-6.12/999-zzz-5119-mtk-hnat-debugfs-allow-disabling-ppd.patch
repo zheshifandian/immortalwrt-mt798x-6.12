@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Shi Jiayang <shi05275@163.com>
+Subject: [PATCH] net: ethernet: mediatek: hnat: allow disabling PPD via debugfs
+
+hnat-detect uses "/" as the sentinel for an unused PPD and writes it to
+/sys/kernel/debug/hnat/hnat_ppd_if. The debugfs writer currently resolves
+every input through dev_get_by_name() and rejects "/" with -ENODEV, so the
+write fails, the old PPD remains active and hnat-detect reports a readback
+failure.
+
+Accept "/" as a request to clear hnat_priv->g_ppdev and store the sentinel
+in hnat_priv->ppd, matching the existing convention used for lan2. No
+net_device can be named "/", so IS_PPD() stays false for every device and
+the legacy PPD is no longer used by the HNAT TX path.
+
+Signed-off-by: Shi Jiayang <shi05275@163.com>
+---
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
+@@ -2798,10 +2798,15 @@
+ 	if (!p || !*p)
+ 		return -EINVAL;
+ 
+-	dev = dev_get_by_name(&init_net, p);
+-	if (!dev) {
+-		pr_err("%s : no such device: %s !\n", __func__, p);
+-		return -ENODEV;
++	if (!strcmp(p, "/")) {
++		/* "/" is the sentinel for "no PPD": clear the old device. */
++		dev = NULL;
++	} else {
++		dev = dev_get_by_name(&init_net, p);
++		if (!dev) {
++			pr_err("%s : no such device: %s !\n", __func__, p);
++			return -ENODEV;
++		}
+ 	}
+ 
+ 	rtnl_lock();
+@@ -2809,7 +2814,8 @@
+ 	if (hnat_priv->g_ppdev == dev &&
+ 		!strncmp(hnat_priv->ppd, p, IFNAMSIZ)) {
+ 		rtnl_unlock();
+-		dev_put(dev);
++		if (dev)
++			dev_put(dev);
+ 
+ 		goto end;
+ 	}

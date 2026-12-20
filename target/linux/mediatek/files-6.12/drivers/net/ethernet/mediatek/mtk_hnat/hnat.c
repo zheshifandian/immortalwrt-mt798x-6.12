@@ -239,6 +239,23 @@ void set_gmac_ppe_fwd(int port, int enable)
 	if (!eth || !eth->mac[gmac_id])
 		return;
 
+	/* Skip DSA conduits whose EtherType-based tag (YT921x/YT922x) the PPE
+	 * cannot parse; enabling PPE forwarding on them intercepts tagged
+	 * frames and breaks DSA data flow. VLAN-shaped tags (MTK/802.1Q-style
+	 * and YT922X_4B) can stay on the PPE path.
+	 * This covers all callers: module init, hook_toggle debugfs,
+	 * and netdev UP notifier. */
+	if (enable && eth->netdev[gmac_id]) {
+		if (hnat_dsa_tag_unsupported(eth->netdev[gmac_id])) {
+			pr_info("hnat: skip PPE fwd for gmac%d (unsupported DSA tag %s)\n",
+				gmac_id, eth->netdev[gmac_id]->name);
+			return;
+		}
+		pr_info("hnat: enable PPE fwd for gmac%d (%s, dsa=%d)\n",
+			gmac_id, eth->netdev[gmac_id]->name,
+			netdev_uses_dsa(eth->netdev[gmac_id]));
+	}
+
 	if (enable) {
 #if defined(CONFIG_MEDIATEK_NETSYS_V2) || defined(CONFIG_MEDIATEK_NETSYS_V3)
 		if (l4s_toggle)
