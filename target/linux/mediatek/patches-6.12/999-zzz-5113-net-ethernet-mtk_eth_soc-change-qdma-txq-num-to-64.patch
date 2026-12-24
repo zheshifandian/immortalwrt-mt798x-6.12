@@ -1,6 +1,6 @@
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -8350,7 +8350,7 @@ static const struct mtk_soc_data mt7981_
+@@ -8356,7 +8356,7 @@ static const struct mtk_soc_data mt7981_
  	.required_clks = MT7981_CLKS_BITMAP,
  	.required_pctl = false,
  	.version = 2,
@@ -9,7 +9,7 @@
  	.offload_version = 2,
  	.ppe_num = 2,
  	.hash_offset = 4,
-@@ -8381,7 +8381,7 @@ static const struct mtk_soc_data mt7986_
+@@ -8387,7 +8387,7 @@ static const struct mtk_soc_data mt7986_
  	.required_clks = MT7986_CLKS_BITMAP,
  	.required_pctl = false,
  	.version = 2,
@@ -18,7 +18,7 @@
  	.offload_version = 2,
  	.ppe_num = 2,
  	.hash_offset = 4,
-@@ -8412,7 +8412,7 @@ static const struct mtk_soc_data mt7987_
+@@ -8418,7 +8418,7 @@ static const struct mtk_soc_data mt7987_
  	.required_clks = MT7987_CLKS_BITMAP,
  	.required_pctl = false,
  	.version = 3,
@@ -27,7 +27,7 @@
  	.offload_version = 2,
  	.ppe_num = 2,
  	.hash_offset = 4,
-@@ -8443,7 +8443,7 @@ static const struct mtk_soc_data mt7988_
+@@ -8449,7 +8449,7 @@ static const struct mtk_soc_data mt7988_
  	.required_clks = MT7988_CLKS_BITMAP,
  	.required_pctl = false,
  	.version = 3,

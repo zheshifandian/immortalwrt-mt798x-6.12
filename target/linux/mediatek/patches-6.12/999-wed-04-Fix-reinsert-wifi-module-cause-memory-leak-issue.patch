@@ -7,11 +7,9 @@ Subject: [PATCH 04/22] Fix reinsert wifi module cause memory leak issue
  drivers/net/ethernet/mediatek/mtk_wed.c | 18 ++++++++++++++----
  1 file changed, 14 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/net/ethernet/mediatek/mtk_wed.c b/drivers/net/ethernet/mediatek/mtk_wed.c
-index 6f7dde6..a979025 100644
 --- a/drivers/net/ethernet/mediatek/mtk_wed.c
 +++ b/drivers/net/ethernet/mediatek/mtk_wed.c
-@@ -952,10 +952,12 @@ mtk_wed_free_rx_rings(struct mtk_wed_device *dev)
+@@ -952,10 +952,12 @@ mtk_wed_free_rx_rings(struct mtk_wed_dev
  	int i;
  
  	for (i = 0; i < ARRAY_SIZE(dev->rx_ring); i++)
@@ -26,7 +24,7 @@ index 6f7dde6..a979025 100644
  
  	mtk_wed_free_rx_buffer(dev);
  	mtk_wed_free_ring(dev, &dev->rro.ring);
-@@ -967,9 +969,12 @@ mtk_wed_free_tx_rings(struct mtk_wed_device *dev)
+@@ -967,9 +969,12 @@ mtk_wed_free_tx_rings(struct mtk_wed_dev
  	int i;
  
  	for (i = 0; i < ARRAY_SIZE(dev->tx_ring); i++)
@@ -41,7 +39,7 @@ index 6f7dde6..a979025 100644
  }
  
  static void
-@@ -1938,6 +1943,8 @@ mtk_wed_wdma_rx_ring_setup(struct mtk_wed_device *dev, int idx, int size,
+@@ -1938,6 +1943,8 @@ mtk_wed_wdma_rx_ring_setup(struct mtk_we
  					 dev->hw->soc->wdma_desc_size, true))
  		return -ENOMEM;
  
@@ -50,7 +48,7 @@ index 6f7dde6..a979025 100644
  	wdma_w32(dev, MTK_WDMA_RING_RX(idx) + MTK_WED_RING_OFS_BASE,
  		 wdma->desc_phys);
  	wdma_w32(dev, MTK_WDMA_RING_RX(idx) + MTK_WED_RING_OFS_COUNT,
-@@ -1984,6 +1991,8 @@ mtk_wed_wdma_tx_ring_setup(struct mtk_wed_device *dev, int idx, int size,
+@@ -1984,6 +1991,8 @@ mtk_wed_wdma_tx_ring_setup(struct mtk_we
  		}
  	}
  
@@ -59,7 +57,7 @@ index 6f7dde6..a979025 100644
  	wdma_w32(dev, MTK_WDMA_RING_TX(idx) + MTK_WED_RING_OFS_BASE,
  		 wdma->desc_phys);
  	wdma_w32(dev, MTK_WDMA_RING_TX(idx) + MTK_WED_RING_OFS_COUNT,
-@@ -2568,6 +2577,7 @@ mtk_wed_tx_ring_setup(struct mtk_wed_device *dev, int idx, void __iomem *regs,
+@@ -2568,6 +2577,7 @@ mtk_wed_tx_ring_setup(struct mtk_wed_dev
  
  	ring->reg_base = MTK_WED_RING_TX(idx);
  	ring->wpdma = regs;
@@ -67,6 +65,3 @@ index 6f7dde6..a979025 100644
  
  	if (mtk_wed_is_v3_or_greater(dev->hw) && idx == 1) {
  		/* reset prefetch index */
--- 
-2.45.2
-

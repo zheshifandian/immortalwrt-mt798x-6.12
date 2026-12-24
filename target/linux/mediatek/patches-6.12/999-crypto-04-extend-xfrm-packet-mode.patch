@@ -12,7 +12,7 @@ v1: Extend XFRM packet mode for hardware offload support
 
 --- a/net/8021q/vlan_dev.c
 +++ b/net/8021q/vlan_dev.c
-@@ -622,6 +622,9 @@ static netdev_features_t vlan_dev_fix_fe
+@@ -658,6 +658,9 @@ static netdev_features_t vlan_dev_fix_fe
  	features = netdev_intersect_features(features, lower_features);
  	features |= old_features & (NETIF_F_SOFT_FEATURES | NETIF_F_GSO_SOFTWARE_ALL);
  

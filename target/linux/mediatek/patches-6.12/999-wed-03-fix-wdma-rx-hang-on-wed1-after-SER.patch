@@ -7,11 +7,9 @@ Subject: [PATCH 03/22] fix wdma rx hang on wed1 after SER
  drivers/net/ethernet/mediatek/mtk_wed.c | 15 +++++++++++++++
  1 file changed, 15 insertions(+)
 
-diff --git a/drivers/net/ethernet/mediatek/mtk_wed.c b/drivers/net/ethernet/mediatek/mtk_wed.c
-index b3f13e6..6f7dde6 100644
 --- a/drivers/net/ethernet/mediatek/mtk_wed.c
 +++ b/drivers/net/ethernet/mediatek/mtk_wed.c
-@@ -1817,6 +1817,21 @@ mtk_wed_reset_dma(struct mtk_wed_device *dev)
+@@ -1817,6 +1817,21 @@ mtk_wed_reset_dma(struct mtk_wed_device
  			wed_clr(dev, MTK_WED_WDMA_RX_PREF_CFG,
  				MTK_WED_WDMA_RX_PREF_DDONE2_EN);
  
@@ -33,6 +31,3 @@ index b3f13e6..6f7dde6 100644
  			/* 2. Reset dma index */
  			wed_w32(dev, MTK_WED_WDMA_RESET_IDX,
  				MTK_WED_WDMA_RESET_IDX_RX_ALL);
--- 
-2.45.2
-

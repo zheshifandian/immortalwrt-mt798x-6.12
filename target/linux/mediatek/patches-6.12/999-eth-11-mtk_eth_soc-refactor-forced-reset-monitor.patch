@@ -50,7 +50,7 @@ Subject: [PATCH] net: ethernet: mtk_eth_soc: refactor forced reset monitor
  		.glo_cfg	= 0x6a04,
  		.rst_idx	= 0x6a08,
  		.delay_irq	= 0x6a0c,
-@@ -2776,12 +2779,12 @@ static int mtk_poll_tx(struct mtk_eth *e
+@@ -2782,12 +2785,12 @@ static int mtk_poll_tx(struct mtk_eth *e
  
  static void mtk_handle_status_irq(struct mtk_eth *eth)
  {
@@ -65,7 +65,7 @@ Subject: [PATCH] net: ethernet: mtk_eth_soc: refactor forced reset monitor
  	}
  }
  
-@@ -3793,7 +3796,7 @@ static void mtk_dma_free(struct mtk_eth
+@@ -3799,7 +3802,7 @@ static void mtk_dma_free(struct mtk_eth
  
  static bool mtk_hw_reset_check(struct mtk_eth *eth)
  {
@@ -74,7 +74,7 @@ Subject: [PATCH] net: ethernet: mtk_eth_soc: refactor forced reset monitor
  
  	return (val & MTK_FE_INT_FQ_EMPTY) || (val & MTK_FE_INT_RFIFO_UF) ||
  	       (val & MTK_FE_INT_RFIFO_OV) || (val & MTK_FE_INT_TSO_FAIL) ||
-@@ -4634,81 +4637,234 @@ static void mtk_hw_warm_reset(struct mtk
+@@ -4640,81 +4643,234 @@ static void mtk_hw_warm_reset(struct mtk
  			val, rst_mask);
  }
  

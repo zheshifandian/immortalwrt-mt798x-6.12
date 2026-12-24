@@ -11,7 +11,7 @@
  {
  	__raw_writel(val, eth->base + reg);
 @@ -2855,16 +2858,21 @@ static int mtk_poll_rx(struct napi_struc
- 	dma_addr_t dma_addr = DMA_MAPPING_ERROR;
+ 	dma_addr_t dma_addr;
  	int ppe_idx = 0;
  	u8 tops_crsn = 0;
 +	struct net_device *rx_ppdev;
@@ -30,9 +30,9 @@
  		int mac = 0;
 +		bool to_ppd = false;
  
- 		idx = NEXT_DESP_IDX(ring->calc_idx, ring->dma_size);
- 		rxd = ring->dma + RX_DESC_OFS(eth, idx);
-@@ -2875,12 +2883,12 @@ static int mtk_poll_rx(struct napi_struc
+ 		/* The release paths below hand the descriptor back with the
+ 		 * buffer it still holds, so only overwrite its address when
+@@ -2881,12 +2889,12 @@ static int mtk_poll_rx(struct napi_struc
  
  		/* find out which mac the packet come from. values start at 1 */
  		if (mtk_is_netsys_v3_or_greater(eth)) {
@@ -48,7 +48,7 @@
  				break;
  			case PSE_GDM3_PORT:
  				mac = MTK_GMAC3_ID;
-@@ -2890,7 +2898,17 @@ static int mtk_poll_rx(struct napi_struc
+@@ -2896,7 +2904,17 @@ static int mtk_poll_rx(struct napi_struc
  			}
  		} else if (!MTK_HAS_CAPS(eth->soc->caps, MTK_SOC_MT7628) &&
  			   !(trxd.rxd4 & RX_DMA_SPECIAL_TAG)) {
@@ -67,7 +67,7 @@
  		}
  
  		if (unlikely(mac < 0 || mac >= MTK_MAX_DEVS ||
-@@ -3023,6 +3041,12 @@ static int mtk_poll_rx(struct napi_struc
+@@ -3029,6 +3047,12 @@ static int mtk_poll_rx(struct napi_struc
  				trace_printk("[%s] reason=0x%x(force to CPU) from WAN to Ext\n",
  					     __func__, skb_hnat_reason(skb));
  				skb->pkt_type = PACKET_HOST;
@@ -80,7 +80,7 @@
  			}
  
  			/* With slow path rate limit enabled, packets take
-@@ -3103,6 +3127,12 @@ static int mtk_poll_rx(struct napi_struc
+@@ -3109,6 +3133,12 @@ static int mtk_poll_rx(struct napi_struc
  			mtk_eth_debugfs_hwlro_flush_stats_update(eth, ring->ring_no, &trxd);
  		}
  

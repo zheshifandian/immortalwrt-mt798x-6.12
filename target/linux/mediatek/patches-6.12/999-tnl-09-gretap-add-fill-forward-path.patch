@@ -23,7 +23,7 @@ v1: Add GRETAP fill_forward_path for NPU flow offload
 
 --- a/net/ipv4/ip_gre.c
 +++ b/net/ipv4/ip_gre.c
-@@ -1330,6 +1330,64 @@ static int gre_tap_init(struct net_devic
+@@ -1335,6 +1335,64 @@ static int gre_tap_init(struct net_devic
  	return ip_tunnel_init(dev);
  }
  
@@ -88,7 +88,7 @@ v1: Add GRETAP fill_forward_path for NPU flow offload
  static const struct net_device_ops gre_tap_netdev_ops = {
  	.ndo_init		= gre_tap_init,
  	.ndo_uninit		= ip_tunnel_uninit,
-@@ -1340,6 +1398,7 @@ static const struct net_device_ops gre_t
+@@ -1345,6 +1403,7 @@ static const struct net_device_ops gre_t
  	.ndo_get_stats64	= dev_get_tstats64,
  	.ndo_get_iflink		= ip_tunnel_get_iflink,
  	.ndo_fill_metadata_dst	= gre_fill_metadata_dst,
